@@ -84,24 +84,36 @@ export const novoLogin = async (req: Request, res: Response) => {
 };
 
 export const atualizarIptu = async (req: Request, res: Response) => {
+
     const { usuarioId: usuarioId, novoValor: novoValor } = req.body;
-    const token = req.headers.authorization;
-    const payload = ValidarToken(token as string) as RetornoPayload | null;
+
+    const token = req.cookies.token;
+
+    const payload = ValidarToken(token) as RetornoPayload | null;
 
     if(!payload) {
         return res.status(401).json({ success: false, message: "Token inválido" });
     }
 
-    if(payload.tipo.valueOf() !== "1" && payload.tipo.valueOf() !== "2") {
-        res.status(404).json({ success: false, message: `Você não possui acesso a esse recurso.` });
+    if(payload.tipo.valueOf() !== "1") {
+        return res.status(403).json({
+            success: false,
+            message: "Você não possui acesso a esse recurso."
+        });
     }
 
     const query = `UPDATE iptu SET valor = $1 WHERE usuario_id = $2`;
+
     try {
+
         await db.query(query, [novoValor, usuarioId]);
+
         res.json({ message: "IPTU atualizado" });
+
     } catch (err: any) {
+
         res.status(500).json({ error: err.message });
+
     }
 };
 
@@ -125,24 +137,36 @@ export const getIptuPorIdUsuario = async (req: Request, res: Response) => {
 };
 
 export const getIptus = async (req: Request, res: Response) => {
-    const usuarioId = req.query.usuarioId as string;
-    const token = req.headers.authorization;
-    const payload = ValidarToken(token as string) as RetornoPayload | null;
+
+    const token = req.cookies.token;
+
+    const payload = ValidarToken(token) as RetornoPayload | null;
 
     if(!payload) {
         return res.status(401).json({ success: false, message: "Token inválido" });
     }
-    if(payload.tipo.valueOf() !== "1" && payload.tipo.valueOf() !== "2") {
-        res.status(404).json({ success: false, message: `Você não possui acesso a esse recurso.` });
+
+    if(payload.tipo.valueOf() !== "1") {
+        return res.status(403).json({
+            success: false,
+            message: "Você não possui acesso a esse recurso."
+        });
     }
-    
+
     const query = `SELECT * FROM iptu`;
+
     console.log(`Query Executada: ${query}`);
+
     try {
+
         const result = await db.query(query);
+
         res.json({ iptu: result.rows });
+
     } catch (err: any) {
+
         res.status(500).json({ error: err.message });
+
     }
 };
 export const getQRCodeOrCodBarras = async (req: Request, res: Response) => {

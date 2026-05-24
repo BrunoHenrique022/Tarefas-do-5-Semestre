@@ -1,11 +1,19 @@
 import axios from "axios";
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 
 import type { Iptuu } from "./Tipos/Iptuu";
 
 function Gerenciamento() {
 
-  //const user = JSON.parse(localStorage.getItem("user") || "{}");
+  const navigate = useNavigate();
+
+  const [, setUser] = useState<{
+    id: number;
+    nome: string;
+    email: string;
+    tipo: number;
+  } | null>(null);
 
   const [iptus, setIptus] = useState<Iptuu[]>([]);
   const [novoValor, setNovoValor] = useState<{ [key: number]: number }>({});
@@ -13,25 +21,57 @@ function Gerenciamento() {
 
   useEffect(() => {
 
+    const validarUsuario = async () => {
+
+      try {
+
+        const payload = await axios.get(
+          "http://localhost:3001/usuario/usuario-logado",
+          { withCredentials: true }
+        );
+
+        setUser(payload.data.user);
+
+        if (payload.data.user.tipo !== 1) {
+
+          alert("Acesso negado");
+          navigate("/dashboard");
+          return;
+
+        }
+
+      } catch (error) {
+
+        console.error("Erro ao validar usuário", error);
+        navigate("/");
+
+      }
+
+    };
+
     const buscarIptus = async () => {
 
       try {
 
         const response = await axios.get<{ iptu: Iptuu[] }>(
-          "http://localhost:3001/usuario/iptus"
+          "http://localhost:3001/usuario/iptus",
+          { withCredentials: true }
         );
 
         setIptus(response.data.iptu);
 
       } catch (error) {
+
         console.error("Erro ao buscar IPTUs", error);
+
       }
 
     };
 
+    validarUsuario();
     buscarIptus();
 
-  }, []);
+  }, [navigate]);
 
   const atualizarIptu = async (usuarioId: number) => {
 
@@ -42,14 +82,17 @@ function Gerenciamento() {
         {
           usuarioId: usuarioId,
           novoValor: novoValor[usuarioId]
+        },
+        {
+          withCredentials: true
         }
       );
 
       alert("IPTU atualizado");
 
-      // Atualiza lista novamente
       const response = await axios.get<{ iptu: Iptuu[] }>(
-        "http://localhost:3001/iptu"
+        "http://localhost:3001/usuario/iptus",
+        { withCredentials: true }
       );
 
       setIptus(response.data.iptu);
@@ -77,6 +120,7 @@ function Gerenciamento() {
           </button>
 
           {menuAberto && (
+
             <div style={styles.dropdown}>
 
               <button onClick={() => window.location.href = "/dashboard"}>
@@ -84,6 +128,7 @@ function Gerenciamento() {
               </button>
 
             </div>
+
           )}
 
         </div>
@@ -136,6 +181,7 @@ function Gerenciamento() {
     </div>
 
   );
+
 }
 
 const styles = {

@@ -103,7 +103,7 @@ function Dashboard() {
 
           {menuAberto && (
             <div style={styles.dropdown}>
-              {user?.id === 1 && (
+              {user?.tipo === 1 && (
                 <button
                   onClick={handleGerenciamento}
                 >
